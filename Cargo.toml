@@ -1,0 +1,23 @@
+[package]
+name = "punktfunk-invite-server"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+description = "The server that helps a Punktfunk host and an invited device find each other."
+publish = false
+
+[dependencies]
+getrandom = "0.4"
+# The server's rules, pinned to a revision of the main repository.
+pf-invite = { git = "https://git.unom.io/unom/punktfunk", rev = "442083bb256032f3ce88d77fc4ec9a2d759065b8", features = ["relay"] }
+signal-hook = { version = "0.3", default-features = false }
+socket2 = "0.6"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+# A panic in one socket thread ends the process, so the service manager restarts all of it.
+[profile.release]
+panic = "abort"
+lto = "thin"
