@@ -22,7 +22,9 @@ change a stream, and could not admit anyone to a host.
 
 ## What it needs
 
-- A public IPv4 address and a public IPv6 address of its own, on the machine's network interface.
+- A public IPv4 address of its own, on the machine's network interface. Hosts and apps reach the
+  server over IPv4 today. A public IPv6 address is optional; on a machine without one, start the
+  server with `--no-ipv6`.
   When the machine has more than one address in a family, start the server with
   `--bind <address>` for the address your DNS name points to, because a reply that leaves from
   another address never arrives.
@@ -31,7 +33,8 @@ change a stream, and could not admit anyone to a host.
 - In a container, **the host's network** (`--network host`). A bridged or rootless container hands
   the server its gateway's address in place of the sender's.
 - **UDP port 9770** open for incoming packets in the machine's and the provider's firewall.
-- A DNS name with an A and an AAAA record, to type into the host.
+- A DNS name with an A record, to type into the host. Add an AAAA record only when the machine
+  has a public IPv6 address too.
 
 It needs no database, no disk and no configuration file.
 
