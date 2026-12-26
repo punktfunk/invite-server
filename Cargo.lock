@@ -116,7 +116,7 @@ checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 [[package]]
 name = "pf-invite"
 version = "0.49.0"
-source = "git+https://git.unom.io/unom/punktfunk?rev=442083bb256032f3ce88d77fc4ec9a2d759065b8#442083bb256032f3ce88d77fc4ec9a2d759065b8"
+source = "git+https://git.unom.io/unom/punktfunk?rev=cef444c31d51615dc659ed2e5c7bdfb01d964185#cef444c31d51615dc659ed2e5c7bdfb01d964185"
 dependencies = [
  "hmac",
  "sha2",
