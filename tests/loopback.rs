@@ -5,14 +5,13 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
 use std::process::{Child, ChildStderr, Command, Stdio};
 use std::time::Duration;
 
-use pf_invite::{Addrs, Message};
+use pf_invite::{Addrs, Message, VERSION, invite_id};
 
 const V4: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
 const V6: IpAddr = IpAddr::V6(Ipv6Addr::LOCALHOST);
 const SEALED: &[u8] = &[0x5e; 300];
-const TOKEN: [u8; 16] = [0x70; 16];
 const KNOCK_ID: [u8; 16] = [0xcd; 16];
-/// One invite for each pairing of families: host, then device.
+/// One invite for each pairing of families: a byte its token repeats, host, then device.
 const RUNS: [(u8, IpAddr, IpAddr); 3] = [(0xa1, V4, V4), (0xa2, V6, V6), (0xa3, V4, V6)];
 
 /// The server process. Dropping it ends it, so a failed test leaves none behind.
@@ -129,14 +128,15 @@ impl End {
     }
 }
 
-fn exchange(server: &Server, id: u8, host_ip: IpAddr, device_ip: IpAddr) -> [End; 2] {
-    let invite_id = [id; 16];
+fn exchange(server: &Server, byte: u8, host_ip: IpAddr, device_ip: IpAddr) -> [End; 2] {
+    let token = [byte; 16];
+    let invite_id = invite_id(&token);
     let host = End::new(server, host_ip);
     let device = End::new(server, device_ip);
     let register = Message::Register {
         cookie: host.cookie,
         invite_id,
-        token: TOKEN,
+        token,
     };
     let knock = Message::Knock {
         cookie: device.cookie,
@@ -164,7 +164,7 @@ fn exchange(server: &Server, id: u8, host_ip: IpAddr, device_ip: IpAddr) -> [End
     host.send(Message::Answer {
         cookie: host.cookie,
         invite_id,
-        token: TOKEN,
+        token,
         knock_id: KNOCK_ID,
         sealed: SEALED,
     });
@@ -176,7 +176,7 @@ fn exchange(server: &Server, id: u8, host_ip: IpAddr, device_ip: IpAddr) -> [End
     host.send(Message::Unregister {
         cookie: host.cookie,
         invite_id,
-        token: TOKEN,
+        token,
     });
     // An Unregister has no reply. This one's reply shows the server has read it.
     host.send(Message::Hello);
@@ -190,8 +190,8 @@ fn exchange(server: &Server, id: u8, host_ip: IpAddr, device_ip: IpAddr) -> [End
 #[test]
 fn a_host_and_a_device_meet_over_both_families() {
     let server = Server::start();
-    for (id, host, device) in RUNS {
-        exchange(&server, id, host, device);
+    for (byte, host, device) in RUNS {
+        exchange(&server, byte, host, device);
     }
     let log = server.stop("-TERM");
     // Eight datagrams a run, of which the Unregister alone causes nothing.
@@ -205,15 +205,15 @@ fn a_host_and_a_device_meet_over_both_families() {
 fn the_log_holds_no_address_and_no_invite_id() {
     let server = Server::start();
     let mut ports = Vec::new();
-    for (id, host, device) in RUNS {
-        let ends = exchange(&server, id, host, device);
+    for (byte, host, device) in RUNS {
+        let ends = exchange(&server, byte, host, device);
         ports.extend(ends.iter().map(|end| end.addr.port()));
         // Junk, an oversized datagram and another version go the server's other ways out.
         ends[0].send_raw(b"junk");
         ends[0].send_raw(&[0x10; 2000]);
-        let mut newer = Message::Hello.encode();
-        newer[5] = 2;
-        ends[0].send_raw(&newer);
+        let mut older = Message::Hello.encode();
+        older[5] = VERSION - 1;
+        ends[0].send_raw(&older);
         ends[0].receive(|message| assert!(matches!(message, Message::Unsupported { .. })));
     }
     let log = server.stop("-INT");
@@ -227,8 +227,14 @@ fn the_log_holds_no_address_and_no_invite_id() {
     for port in ports {
         assert!(!log.contains(&format!(":{port}")), "{log}");
     }
-    for (id, ..) in RUNS {
-        for written in [format!("{id:02x}{id:02x}"), format!("{id}, {id}")] {
+    for (byte, ..) in RUNS {
+        let [a, b, ..] = invite_id(&[byte; 16]);
+        for written in [
+            format!("{a:02x}{b:02x}"),
+            format!("{a}, {b}"),
+            format!("{byte:02x}{byte:02x}"),
+            format!("{byte}, {byte}"),
+        ] {
             assert!(!log.contains(&written), "{log}");
         }
     }
@@ -237,8 +243,8 @@ fn the_log_holds_no_address_and_no_invite_id() {
 #[test]
 fn bind_names_the_addresses_the_server_answers_on() {
     let server = Server::start_with(&["--bind", "127.0.0.1", "--bind", "::1"], [V4, V6]);
-    for (id, host, device) in RUNS {
-        exchange(&server, id, host, device);
+    for (byte, host, device) in RUNS {
+        exchange(&server, byte, host, device);
     }
     server.stop("-TERM");
 }

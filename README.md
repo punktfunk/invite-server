@@ -12,7 +12,7 @@ You only need this if you don't want to use Punktfunk's own instance.
 | --- | --- |
 | The host's public address and port, while an invite is open | The stream, or any key |
 | The friend's public address and port, each time they join or rejoin | The invite's secret |
-| A random invite id | Device names and fingerprints (sealed with a key from the secret) |
+| A random invite id, and the random token it is made from | Device names and fingerprints (sealed with a key from the secret) |
 | When the invite opened and when a device joined | Whether a device was let in |
 | | The host's fingerprint, an account, a game |
 
@@ -60,6 +60,12 @@ addresses), `--no-ipv4`, `--no-ipv6`. The container takes the same options after
 
 In the Punktfunk console, choose to set up your own server when you first invite a friend, and
 enter the DNS name. You can change it later under **Host → Network**.
+
+## Update it
+
+A server speaks one version of the invite protocol, and so do the hosts and apps that use it. When
+the console or an app says that the server is too old, get the current source, then build and start
+it again. Open invites carry on.
 
 ## What it logs
 
