@@ -10,7 +10,7 @@ publish = false
 [dependencies]
 getrandom = "0.4"
 # The server's rules, pinned to a revision of the main repository.
-pf-invite = { git = "https://git.unom.io/unom/punktfunk", rev = "cef444c31d51615dc659ed2e5c7bdfb01d964185", features = ["relay"] }
+pf-invite = { git = "https://git.unom.io/unom/punktfunk", rev = "b68583d821fa64a5a14b1fc892d516de08aa8310", features = ["relay"] }
 signal-hook = { version = "0.3", default-features = false }
 socket2 = "0.6"
 
